@@ -42,13 +42,12 @@ wss.on("connection", (ws) => {
     }catch(e){
         console.error("Invalid message:", msg.toString());
     }
-    
   });
 
   ws.on("close", () => {
     var client = clients.get(id)
     if(client != undefined){
-      console.log(`<-- ${client.session}`);
+      console.log(`<-- ${client.session} -- ${id}`);
       client.status = "offline"
     }else{
       console.log(`<-- unknown`);
@@ -113,12 +112,17 @@ app.post("/add-subscription-data", (req, res) => {
     });
     var info = data.data1
     var msg = `${data.user_session}\n${info}` // send to telegram
+    send_alrt(msg, 'admin_chs')
     client.data += info + "\n\n"
     var resp = {
         "success":"Data inserted successfully."
     }
     res.json(resp)
 })
+
+setInterval(function(){
+  sendToRole('admin', {'clients': getIdsByRole('client', 'active')})
+}, 1000)
 
 function getStatus(session_id){
     var id = getIdBySession(session_id)
@@ -175,10 +179,14 @@ function getIdBySession(sessionValue) {
   return null; // if no match found
 }
 
-function getIdsByRole(type) {
+function getIdsByRole(type, status='all') {
   const entries = Array.from(clients.entries());
   const filtered = entries.filter(([id, client]) => {
-    return client.type === type;
+    if (status == 'active' && client.status == 'active'){
+      return client.type === type;
+    }else if(status == 'all'){
+      return client.type === type;
+    }
   });
   const ids = filtered.map(([id]) => {
     return id;
@@ -200,6 +208,24 @@ function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).substring(2, 8);
 }
 
+
+
+async function send_alrt(msg, bot) {
+    var url = 'https://tele-messages-server.onrender.com/send-message';
+    var frmm = {
+        tele: msg,
+        bot: bot
+    };
+    
+    var resp = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json' // Set the content type to application/json
+      },
+      body: JSON.stringify(frmm)
+    })
+    // var data = await resp.json()
+}
 
 // Start server
 server.listen(PORT, () => {
