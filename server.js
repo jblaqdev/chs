@@ -203,7 +203,5 @@ function generateId() {
 
 // Start server
 server.listen(PORT, () => {
-  console.log(`Server running on: 
-  REST -> http://localhost:${PORT}
-  WS   -> ws://localhost:${PORT}`);
+  console.log(`Server running on port: ${PORT}`);
 });
